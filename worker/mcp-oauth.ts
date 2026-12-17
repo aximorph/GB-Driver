@@ -19,7 +19,10 @@ const b64url = (s:string) => btoa(s).replace(/\+/g,'-').replace(/\//g,'_').repla
 const decode = (s:string) => atob(s.replace(/-/g,'+').replace(/_/g,'/'));
 const challengeFor = async (s:string) => b64url(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))));
 const json = (v:unknown,status=200) => Response.json(v,{status,headers:safeHeaders});
-const fail = (error:string,status=400) => json({error},status);
+const fail = (error:string,status=400) => {
+  const timestamp = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().replace('Z', '+07:00');
+  return json({error,timestamp},status);
+};
 const escape = (s:string) => s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
 const isCallback = (s:unknown): s is string => typeof s==='string' &&
   /^https:\/\/chatgpt\.com\/(?:connector_platform_oauth_redirect|connector\/oauth\/[A-Za-z0-9_-]{1,160})$/.test(s);
