@@ -87,7 +87,8 @@ export async function handleMcpOauth(request:Request, env:AiEnv):Promise<Respons
         const fields=['client_id','redirect_uri','response_type','code_challenge','code_challenge_method','state','scope','resource']
           .filter(k=>p.has(k)).map(k=>`<input type="hidden" name="${k}" value="${escape(p.get(k)!)}">`).join('');
         return new Response(`<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>เชื่อมต่อ GB Driver</title><body style="font:16px system-ui;max-width:500px;margin:3rem auto;padding:20px"><h1>เชื่อมต่อ GB Driver กับ ChatGPT</h1><p>อนุญาตให้ ChatGPT ทดสอบการเชื่อมต่อเท่านั้น ยังอ่านหรือบันทึกข้อมูลการขับไม่ได้</p><p>สร้าง Token ใน <a href="/profile" target="_blank" rel="noopener noreferrer">หน้าตั้งค่า GB Driver</a> แล้วนำมาวางที่นี่ ไม่ส่งในแชท</p><form method="post" action="${BASE}/authorize">${fields}<input type="hidden" name="csrf" value="${csrf}"><label>GB Driver Token <input name="profile_token" type="password" maxlength="68" autocomplete="off" required></label><p><button type="submit">อนุญาตการเชื่อมต่อ</button></p></form><p><a href="/privacy">นโยบายความเป็นส่วนตัว</a></p></body></html>`,{headers:{
-          ...safeHeaders,'Content-Type':'text/html; charset=utf-8',
+          // Preserve Origin on the same-origin form POST, without leaking a referrer to ChatGPT.
+          ...safeHeaders,'Referrer-Policy':'same-origin','Content-Type':'text/html; charset=utf-8',
           'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
           'Set-Cookie':`${COOKIE}=${csrf}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=600`,
         }});
