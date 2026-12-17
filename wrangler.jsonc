@@ -10,6 +10,9 @@
   // enabled (see worker/index.ts — it serves /api/* dynamically and falls
   // through to the static dist/ build for everything else).
   "main": "worker/index.ts",
+  // This PR does not turn on a public AI feature. Enable only after staging
+  // sign-in, reviewing the notice, and verifying the intended MCP client.
+  "vars": { "AI_AUTH_ENABLED": "false" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -36,6 +39,12 @@
       "binding": "DB",
       "database_name": "gbdriver-fuel-history",
       "database_id": "bbcfde70-4937-4bbf-91e1-3cf2282e15dc"
+    },
+    {
+      "binding": "AI_DB",
+      "database_name": "gbdriver-ai",
+      "database_id": "f159ba1e-2c2b-4e06-8205-a07320225e08",
+      "migrations_dir": "worker/migrations/ai"
     }
   ]
 }

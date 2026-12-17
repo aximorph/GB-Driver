@@ -1,3 +1,4 @@
+import { handleAiAuth, type AiEnv } from './ai-auth';
 /**
  * gb-driver — main Worker entry-point
  *
@@ -25,7 +26,7 @@
  * so both jobs live in this one Worker + wrangler.jsonc.
  */
 
-export interface Env {
+export interface Env extends AiEnv {
   ASSETS: Fetcher;
   DB: D1Database;
 }
@@ -192,6 +193,8 @@ async function snapshotToD1(env: Env): Promise<{ date: string; rows: number }> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname.startsWith('/api/ai/')) return handleAiAuth(request, env);
 
     if (url.pathname === '/api/fuel-history') {
       return handleFuelHistory(env);
