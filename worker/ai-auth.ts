@@ -48,10 +48,13 @@ export async function handleAiAuth(request: Request, env: AiEnv): Promise<Respon
   try {
     if (mcpCheck) {
       const key = bearer(request);
-      if (!key || !/^gbd_[a-f0-9]{64}$/.test(key)) return out({ error: 'Invalid API key' }, 401);
-      const row = await db.prepare(
+      if (!key || !/^gb[do]_[a-f0-9]{64}$/.test(key)) return out({ error: 'Invalid API key' }, 401);
+      const now = Date.now(), hash = await digest(key);
+      const row = key.startsWith('gbo_') ? await db.prepare(
+        "SELECT k.id FROM mcp_oauth_grants g JOIN api_keys k ON k.id=g.key_id JOIN users u ON u.id=k.user_id WHERE g.secret_hash=? AND g.kind='access' AND g.expires_at_ms>? AND k.expires_at_ms>? AND k.revoked_at_ms IS NULL AND u.ai_enabled_at IS NOT NULL"
+      ).bind(hash,now,now).first<{id:string}>() : await db.prepare(
         'SELECT k.id FROM api_keys k JOIN users u ON u.id=k.user_id WHERE k.secret_hash=? AND k.revoked_at_ms IS NULL AND k.expires_at_ms>? AND u.ai_enabled_at IS NOT NULL'
-      ).bind(await digest(key), Date.now()).first<{ id: string }>();
+      ).bind(hash, now).first<{ id: string }>();
       return row ? out({ connected: true, permissions: [] }) : out({ error: 'Invalid API key' }, 401);
     }
 

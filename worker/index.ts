@@ -1,3 +1,4 @@
+import { handleMcpOauth } from './mcp-oauth';
 import { handleAiAuth, type AiEnv } from './ai-auth';
 /**
  * gb-driver — main Worker entry-point
@@ -193,6 +194,8 @@ async function snapshotToD1(env: Env): Promise<{ date: string; rows: number }> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname === '/.well-known/oauth-authorization-server' || url.pathname.startsWith('/api/ai/oauth/')) return handleMcpOauth(request, env);
 
     if (url.pathname.startsWith('/api/ai/')) return handleAiAuth(request, env);
 

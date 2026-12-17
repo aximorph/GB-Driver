@@ -7,13 +7,15 @@ const verifyGoogle = vi.hoisted(() => vi.fn());
 vi.mock('jose', () => ({ createRemoteJWKSet: () => ({}), jwtVerify: verifyGoogle }));
 import { handleAiAuth } from '../../worker/ai-auth';
 import mcpWorker from '../../mcp-worker/index';
+import { handleMcpOauth, MCP_RESOURCE } from '../../worker/mcp-oauth';
+import { createHash } from 'node:crypto';
 
 let db: DatabaseSync, env: Parameters<typeof handleAiAuth>[1], nonce: string;
 const origin = 'https://gb-driver.com';
 beforeEach(async () => {
   db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys=ON');
-  for (const path of ['0001_ai_schema.sql','0002_api_keys.sql']) {
+  for (const path of ['0001_ai_schema.sql','0002_api_keys.sql','0003_mcp_oauth.sql']) {
     db.exec(readFileSync(new URL(`../../worker/migrations/ai/${path}`, import.meta.url),'utf8'));
   }
   const adapt = (sql: string, values: string[] = []) => ({
@@ -77,4 +79,43 @@ it('does not expose driving actions on the MCP server', async () => {
   const r=await invoke('gbd_'+'a'.repeat(64));
   expect(r.status).toBe(200);
   expect((await r.json()).result.tools.map((t:{name:string})=>t.name)).toEqual(['connection_status']);
+});
+
+it('exchanges a Profile key through OAuth with PKCE and revokes derived access', async () => {
+  const post = (path: string, body: string, headers: Record<string,string> = {}) =>
+    handleMcpOauth(new Request(origin+path,{method:'POST',body,headers}),env);
+  const base='/api/ai/oauth';
+  const redirect='https://chatgpt.com/connector/oauth/test-callback';
+  const register=await post(base+'/register',JSON.stringify({redirect_uris:[redirect]}));
+  expect(register.status).toBe(201);
+  expect((await post(base+'/register',JSON.stringify({redirect_uris:['https://example.com/oauth']}))).status).toBe(400);
+  const {client_id}=await register.json();
+  await call('/enable',{method:'POST',token:'owner',body:{consent:'ai-auth-v1'}});
+  const {key}=await (await call('/keys',{method:'POST',token:'owner',body:{label:'Test'}})).json();
+  const keyId=(await (await call('/keys',{token:'owner'})).json()).keys[0].id;
+  const verifier='v'.repeat(56);
+  const p=new URLSearchParams({client_id,redirect_uri:redirect,response_type:'code',code_challenge_method:'S256',
+    code_challenge:createHash('sha256').update(verifier).digest('base64url'),state:'test',
+    scope:'gbd:connection',resource:MCP_RESOURCE});
+  const prompt=await handleMcpOauth(new Request(origin+base+'/authorize?'+p),env);
+  expect(await prompt.text()).toContain('GB Driver Token');
+  const cookie=prompt.headers.get('Set-Cookie')!.split(';')[0];
+  p.set('csrf',cookie.split('=')[1]);
+  p.set('profile_token',key);
+  expect((await post(base+'/authorize',p.toString(),{Origin:'https://untrusted.example',Cookie:cookie})).status).toBe(403);
+  const ok=await post(base+'/authorize',p.toString(),{Origin:origin,Cookie:cookie});
+  expect(ok.status).toBe(303);
+  const callback=new URL(ok.headers.get('Location')!);
+  expect(callback.searchParams.get('state')).toBe('test');
+  const data=new URLSearchParams({grant_type:'authorization_code',client_id,redirect_uri:redirect,
+    code:callback.searchParams.get('code')!,code_verifier:'w'.repeat(56),resource:MCP_RESOURCE});
+  expect((await post(base+'/token',data.toString())).status).toBe(400);
+  data.set('code_verifier',verifier);
+  const exchanged=await post(base+'/token',data.toString());
+  expect(exchanged.status).toBe(200);
+  const {access_token}=await exchanged.json();
+  expect((await post(base+'/token',data.toString())).status).toBe(400);
+  expect((await call('/mcp/verify',{token:access_token})).status).toBe(200);
+  expect((await call('/keys/'+keyId,{method:'DELETE',token:'owner'})).status).toBe(200);
+  expect((await call('/mcp/verify',{token:access_token})).status).toBe(401);
 });
