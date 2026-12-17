@@ -1,0 +1,6 @@
+{
+  "name": "gb-driver-mcp",
+  "main": "./index.ts",
+  "compatibility_date": "2026-06-21",
+  "services": [{ "binding": "GB_DRIVER", "service": "gb-driver" }]
+}

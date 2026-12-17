@@ -167,7 +167,7 @@
     <span class="logo-text">GB-Driver</span>
   </a>
   <h1>Privacy Policy</h1>
-  <p class="meta">Effective date: April 25, 2026 &nbsp;·&nbsp; Last updated: April 25, 2026</p>
+  <p class="meta">Effective date: April 25, 2026 &nbsp;·&nbsp; Last updated: December 17, 2026</p>
 </header>
 
 <main>
@@ -175,13 +175,13 @@
   <section>
     <h2>Overview</h2>
     <div class="highlight">
-      <p><strong>Your data never leaves your device.</strong> GB-Driver stores all shift, earnings, and expense data locally in your browser (localStorage). No data is sent to any server operated by GB-Driver.</p>
+      <p><strong>Guest driving data stays in this browser.</strong> Optional Google Drive backup and the optional AI connection are separate features and are described below.</p>
     </div>
   </section>
 
   <section>
     <h2>Information We Collect</h2>
-    <p>GB-Driver collects only the information you enter directly into the app:</p>
+    <p>The driving log can contain the following information:</p>
     <ul>
       <li>Shift sessions — start time, end time, payout amount</li>
       <li>Income entries — fare, platform (Grab / Bolt), order type, tip, driver net</li>
@@ -189,7 +189,7 @@
       <li>Trip duration — recorded by the in-app Trip Timer (optional)</li>
       <li>Driver profile — vehicle type, fuel type, commission rate, daily goal, intensive campaigns, language preference</li>
     </ul>
-    <p>All of the above is stored exclusively in your browser's <strong>localStorage</strong> and never transmitted to GB-Driver's servers.</p>
+    <p>The current driving log is stored in your browser. It is copied to Google Drive only if you enable backup. The AI connection test does not upload your driving history or give an AI client access to it.</p>
   </section>
 
   <section>
@@ -198,18 +198,26 @@
     <ul>
       <li>Create a single backup file (<code>gb-driver-backup.json</code>) in your Google Drive</li>
       <li>Read that file to restore your data on a new device</li>
-      <li>Update the file when you manually trigger a backup</li>
+      <li>Update the file when backup runs, including backups triggered by the app while Drive is connected</li>
     </ul>
-    <p>GB-Driver can <strong>only access files it creates</strong>. It cannot read, modify, or delete any other files in your Google Drive.</p>
+    <p>Google limits this permission to files the app creates or that you explicitly make available to it. GB-Driver uses it for the backup file, not to browse your Drive.</p>
     <p>Your Google credentials are managed entirely by Google's own OAuth 2.0 flow. GB-Driver does not store your Google account credentials or access tokens on any server.</p>
+  </section>
+
+  <section>
+    <h2>AI connection test (optional)</h2>
+    <p>If this feature is available and you choose to enable it, you sign in with Google so GB-Driver can verify which account owns the connection. The server verifies a Google sign-in credential and uses Google’s stable account identifier. We do not save your Google password or the sign-in credential in the database. This sign-in does not grant access to your Google Drive.</p>
+    <p>Cloudflare hosts the connection service and stores the account identifier, your choice to enable the feature, and key labels, verification hashes, creation, expiry, and revocation records. The full key is shown only when created, is not stored in the database, and expires after 30 days. Enter it only in an MCP client you trust, not in a chat. In this release a connected client can verify that the connection works; it cannot read, add, edit, or delete trips, shifts, or earnings.</p>
+    <p>We keep connection records to manage access and investigate problems. You can revoke individual keys or disable the AI connection in Profile, which revokes all keys. This does not delete connection records. To request deletion of your server-side connection records, contact us below. Local records and your Drive backup are managed separately.</p>
+    <p>If a future release offers access to driving records, we will explain which data is stored or shared and ask you to enable that feature separately before transferring or exposing data. Turning on the connection test does not authorize that future use.</p>
   </section>
 
   <section>
     <h2>Data Sharing</h2>
     <p>GB-Driver does <strong>not</strong>:</p>
     <ul>
-      <li>Sell or share your data with third parties</li>
-      <li>Send your earnings or shift data to any external server</li>
+      <li>Sell your data</li>
+      <li>Provide your driving records to an AI client in this release</li>
       <li>Use your data for advertising or analytics purposes</li>
       <li>Track your usage behavior</li>
     </ul>
@@ -223,7 +231,7 @@
 
   <section>
     <h2>Cookies &amp; Tracking</h2>
-    <p>GB-Driver does not use cookies, analytics trackers, or any third-party tracking scripts. The app uses localStorage solely to persist your data between sessions.</p>
+    <p>GB-Driver uses localStorage to save data on your device. If you choose to sign in for the optional AI feature, the app uses an essential short-lived security cookie to match your sign-in attempt and uses Google Identity Services to verify your account. GB-Driver does not use this cookie for advertising or analytics.</p>
   </section>
 
   <section>
@@ -233,7 +241,7 @@
 
   <section>
     <h2>Changes to This Policy</h2>
-    <p>If this Privacy Policy is updated, the "Last updated" date at the top of this page will reflect the change. Continued use of the app after any update constitutes acceptance of the revised policy.</p>
+    <p>If this Privacy Policy is updated, the "Last updated" date at the top of this page will reflect the change. We will notify affected users before a material change in data use and ask for permission when required.</p>
   </section>
 
   <section>

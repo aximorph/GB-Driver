@@ -1,3 +1,4 @@
+import AiConnections from '@/components/AiConnections';
 import { useState, useEffect, useRef } from 'react';
 import type { ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -967,6 +968,7 @@ export default function ProfilePage() {
             {/* Left: vehicle + shift + timer + goal + language */}
             <div className="space-y-4">
               {driveSection}
+              <AiConnections />
               {vehicleSection}
               {shiftSection}
               {timerSection}
@@ -984,6 +986,7 @@ export default function ProfilePage() {
         <div className="space-y-5">
           {profileHeader}
           {driveSection}
+          <AiConnections />
           {vehicleSection}
           {shiftSection}
           {timerSection}
