@@ -10,9 +10,8 @@
   // enabled (see worker/index.ts — it serves /api/* dynamically and falls
   // through to the static dist/ build for everything else).
   "main": "worker/index.ts",
-  // This PR does not turn on a public AI feature. Enable only after staging
-  // sign-in, reviewing the notice, and verifying the intended MCP client.
-  "vars": { "AI_AUTH_ENABLED": "false" },
+  // Enables the opt-in connection test only. No driving-data API is exposed.
+  "vars": { "AI_AUTH_ENABLED": "true", "GOOGLE_SIGN_IN_CLIENT_ID": "540767703144-9h94ro0h0nu4rrsr9m9g0svedm6a2cga.apps.googleusercontent.com" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
