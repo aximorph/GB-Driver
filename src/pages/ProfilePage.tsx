@@ -1,12 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import type { ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DriverProfile, Intensive, IntensiveTier, IntensiveCountsFor } from '@/lib/types';
-import { getProfile, saveProfile, saveSessions, getSessions } from '@/lib/storage';
-import { Zap, Fuel, Cloud, CheckCircle2, LogIn, RefreshCw, LogOut, Download, Trash2, Plus, Target, Gift, X, ChevronRight, Clock3, Globe, CalendarDays, Timer, UserX, ShieldAlert, Moon, Sun } from 'lucide-react';
+import { getProfile, saveProfile, saveSessions, getSessions, getActiveSession, restoreLocalBackup } from '@/lib/storage';
+import { parseLocalBackup } from '@/lib/localBackup';
+import type { LocalBackup } from '@/lib/localBackup';
+import { Zap, Fuel, Cloud, CheckCircle2, LogIn, RefreshCw, LogOut, Download, Upload, Trash2, Plus, Target, Gift, X, ChevronRight, Clock3, Globe, CalendarDays, Timer, UserX, ShieldAlert, Moon, Sun } from 'lucide-react';
 import { format } from 'date-fns';
 import { initGoogleIdentity, requestGoogleLogin, backupDataToDrive, restoreFromDrive, isGoogleConnected, disconnectGoogle } from '@/lib/googleDrive';
 import { getAuthMode, setAuthMode, isGuestMode } from '@/lib/auth';
 import SweetAlert from '@/components/SweetAlert';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useLang, useT } from '@/context/LangContext';
 import type { Lang } from '@/lib/i18n';
 import { useIsLandscape } from '@/hooks/useIsLandscape';
@@ -316,6 +320,10 @@ export default function ProfilePage() {
   const [googleConnected, setGoogleConnected] = useState(isGoogleConnected());
   const [isSyncing, setIsSyncing] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
+  const importInput = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState('');
+  const [localBackup, setLocalBackup] = useState<LocalBackup | null>(null);
   const [isAutoRestoring, setIsAutoRestoring] = useState(false);
   const [lastSync, setLastSync] = useState<string | null>(localStorage.getItem('gdrive_last_sync'));
   const [showClearConfirm, setShowClearConfirm] = useState(false);
@@ -433,6 +441,41 @@ export default function ProfilePage() {
     } finally {
       setIsRestoring(false);
     }
+  };
+
+  const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    setImportError('');
+    if (file.size > 5 * 1024 * 1024) {
+      setImportError(t('profile_import_too_large'));
+      return;
+    }
+    setImporting(true);
+    try {
+      setLocalBackup(parseLocalBackup(await file.text()));
+    } catch {
+      setImportError(t('profile_import_invalid'));
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleConfirmImport = () => {
+    if (!localBackup) return;
+    setLocalBackup(null);
+    try {
+      if (getActiveSession()) {
+        setImportError(t('profile_import_active_shift'));
+        return;
+      }
+      restoreLocalBackup(localBackup);
+    } catch {
+      setImportError(t('profile_import_failed'));
+      return;
+    }
+    window.location.assign('/history');
   };
 
   const handleClearData = () => {
@@ -743,6 +786,19 @@ export default function ProfilePage() {
         <h3 className="text-sm font-bold tracking-widest text-muted-foreground uppercase">{t('profile_gdrive_title')}</h3>
       </div>
 
+      {!googleConnected && (
+        <div className="space-y-2">
+          <input ref={importInput} type="file" accept=".json,application/json" hidden
+            aria-label={t('profile_import_json')} onChange={handleImportFile} />
+          <button type="button" disabled={importing} onClick={() => importInput.current?.click()}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-bold text-primary border border-primary/20 bg-primary/5 hover:bg-primary/10 disabled:opacity-50">
+            <Upload size={16} /> {t('profile_import_json')}
+          </button>
+          <p className="text-xs text-muted-foreground">{t('profile_import_desc')}</p>
+          {importError && <p role="alert" className="text-xs text-destructive">{importError}</p>}
+        </div>
+      )}
+
       {/* ── Guest mode status ── */}
       {isGuestMode() && !googleConnected && (
         <div className="space-y-3">
@@ -857,6 +913,20 @@ export default function ProfilePage() {
 
   const modals = (
     <>
+      <AlertDialog open={localBackup !== null} onOpenChange={open => { if (!open) setLocalBackup(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('profile_import_json')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('profile_import_confirm').replace('{count}', String(localBackup?.sessions.length ?? 0))}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('alert_cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmImport}>{t('profile_import_json')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {showIntensiveModal && (
         <IntensiveModal
           initial={editingIntensive}

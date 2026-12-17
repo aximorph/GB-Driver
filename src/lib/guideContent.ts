@@ -225,6 +225,10 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         th: 'คุณสามารถใช้งานแบบออฟไลน์ทั้งหมดในชื่อ Guest โดยไม่ต้องเข้าสู่ระบบก็ได้ — ข้อมูลจะอยู่ในเครื่องนี้เท่านั้น ไม่มีการสำรองขึ้นคลาวด์',
       },
       {
+        en: 'Without signing in, use Settings → Import JSON to restore a GB Driver backup file. Confirm to replace the shift history in this browser; this does not upload the file to Google Drive.',
+        th: 'หากไม่ได้เข้าสู่ระบบ ให้ไปที่ ตั้งค่า → นำเข้า JSON เพื่อกู้ข้อมูลจากไฟล์สำรอง GB Driver ระบบจะแทนที่ประวัติกะในเบราว์เซอร์นี้เมื่อยืนยัน โดยไม่อัปโหลดไฟล์ไปยัง Google Drive',
+      },
+      {
         en: '"Clear Data" in Settings permanently wipes everything on this device — use it only when you really mean to start fresh.',
         th: '"ล้างข้อมูล" ในหน้าตั้งค่าจะล้างข้อมูลทั้งหมดในเครื่องนี้อย่างถาวร — ใช้เฉพาะตอนที่ต้องการเริ่มต้นใหม่จริงๆ เท่านั้น',
       },
